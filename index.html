@@ -17,6 +17,7 @@ input,button{width:100%;min-height:52px;border-radius:10px;font:inherit}
 input{padding:0 14px;border:1px solid rgba(239,217,160,.5);background:#082630;color:inherit;font-size:20px;letter-spacing:.06em}
 button{margin-top:12px;border:0;background:#23b5b5;color:#062028;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid #efd9a0;outline-offset:2px}
+#uyg a,#uyg button{display:grid;place-items:center;min-height:52px;border-radius:10px;font-weight:700}#uyg a{background:#23b5b5;color:#062028;text-decoration:none}#uyg button{background:none;color:#efd9a0;border:1px solid rgba(239,217,160,.5)}#uyg b{color:#efd9a0;letter-spacing:.06em}
 #dur{min-height:27px;margin:16px 0 8px}#dur.kotu{color:#ff9d86}
 #cub{height:8px;border-radius:4px;background:#082630;overflow:hidden}#cub i{display:block;height:100%;width:0;background:#23b5b5}
 </style>
@@ -25,6 +26,7 @@ button{margin-top:12px;border:0;background:#23b5b5;color:#062028;font-weight:700
 <main>
 <h1>Üç Dünya</h1>
 <form id="f" hidden><p>Bu oyun davetlilere açık.</p><label for="p">Parola</label><input id="p" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="b">Oyunu aç</button></form>
+<div id="uyg" hidden><p><b id="uKod"></b> odasına çağrıldın.</p><a id="uAc">Uygulamada aç</a><button id="uTar" type="button">Tarayıcıda oyna</button></div>
 <p id="dur" role="status"></p><div id="cub" hidden><i></i></div>
 <noscript><p>Oyun için JavaScript açık olmalı.</p></noscript>
 </main>
@@ -54,7 +56,12 @@ button{margin-top:12px;border:0;background:#23b5b5;color:#062028;font-weight:700
   };
   $('f').onsubmit = e => { e.preventDefault(); git(duz($('p').value), 1); };
   let k = ''; try { k = localStorage.getItem(AD) || ''; } catch { }
+  /* uygulamadan gönderilen davet (?u): Android telefonda önce uygulama önerilir. Uygulama yoksa tarayıcı aynı sayfaya ?u olmadan döner */
+  const od = /^#oda-([a-z0-9]{5,6})$/i.exec(location.hash), duzAdres = location.origin + location.pathname + location.hash, basla = () => {
   if (!window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined') { de('Bu tarayıcı oyunu açamıyor. Tarayıcını güncelle ya da Chrome, Edge, Firefox veya Safari’nin yeni bir sürümünü kullan.', 1); } else if (m || k) git(m ? duz(m[2]) : k); else { $('f').hidden = false; $('p').focus(); }
+  };
+  if (location.search === '?u' && od && /Android/i.test(navigator.userAgent)) { $('uKod').textContent = od[1].toUpperCase(); $('uAc').href = `intent://oda/${od[1].toUpperCase()}#Intent;scheme=ucdunya;package=com.ucdunya.ortadunya;S.browser_fallback_url=${encodeURIComponent(duzAdres)};end`; $('uyg').hidden = false; $('uTar').onclick = () => { $('uyg').hidden = true; history.replaceState(null, '', duzAdres); basla(); }; }
+  else { if (location.search === '?u') history.replaceState(null, '', duzAdres); basla(); }
 }
 </script>
 </body>
