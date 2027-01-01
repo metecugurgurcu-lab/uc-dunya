@@ -34,7 +34,7 @@ button{margin-top:12px;border:0;background:#23b5b5;color:#062028;font-weight:700
 {
   /* Oyun, depoda ve burada yalnız şifreli durur (AES-GCM). Anahtar paroladan üretilir, parola hiçbir yere gönderilmez:
      adresin # sonrası sunucuya gitmez. Doğru parola bu tarayıcıda saklanır, sonraki açılışta sorulmaz. */
-  const DOSYA = 'oyun-3f8e145000e4.bin', TUZ = '+rxaOe35Y1E7IoABKpjX9A==', TUR = 600000, BOY = 8844368, $ = i => document.getElementById(i), AD = 'ucdunya-kilit', TASI = 'ucdunya-tasi';
+  const DOSYA = 'oyun-773e06b60348.bin', TUZ = '8hCu3grJIAcdjeIwWHqKOw==', TUR = 600000, BOY = 9010633, $ = i => document.getElementById(i), AD = 'ucdunya-kilit', TASI = 'ucdunya-tasi';
   const duz = s => String(s || '').toLocaleUpperCase('en').replace(/[^A-Z0-9]/g, ''), coz64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), de = (s, k) => { $('dur').textContent = s; $('dur').classList.toggle('kotu', !!k); };
   let veri = null, acildi = 0; addEventListener('hashchange', () => { if (!acildi) location.reload(); }); const m = /^#(?:(oda-[a-z0-9]{5,6})-)?p-([a-z0-9]+)$/i.exec(location.hash);
   if (m) history.replaceState(null, '', location.pathname + location.search + (m[1] ? '#' + m[1].toLowerCase() : ''));
@@ -55,7 +55,7 @@ button{margin-top:12px;border:0;background:#23b5b5;color:#062028;font-weight:700
   const dene = async p => {
     const anahtar = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: coz64(TUZ), iterations: TUR }, await crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     /* parola önce küçük bir denemeyle sınanır, yanlışsa koca dosya inmez */
-    const D = coz64('+eQzkxRte+ks11yU2MnWC2evWR4BfMAtRE2ifJxJwitLqVBH'); try { await crypto.subtle.decrypt({ name: 'AES-GCM', iv: D.slice(0, 12) }, anahtar, D.slice(12)); } catch { throw new Error('parola'); }
+    const D = coz64('Ouk+3PgG8Vjv8qJWPkBKOvpQlXQrzW8ODF4KVlu5pJme1cY3'); try { await crypto.subtle.decrypt({ name: 'AES-GCM', iv: D.slice(0, 12) }, anahtar, D.slice(12)); } catch { throw new Error('parola'); }
     try { localStorage.setItem(AD, p); } catch { } veri ||= await indir(); de('Oyun açılıyor'); const a = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: veri.slice(0, 12) }, anahtar, veri.subarray(12)), h = await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
     const y = h.replace('<head>', () => `<head><meta name="robots" content="noindex,nofollow"><script>window.KILIT=${JSON.stringify(p)}<\/script>`); acildi = 1; document.open(); document.write(y); document.close();
   };
