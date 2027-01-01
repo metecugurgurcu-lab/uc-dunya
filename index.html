@@ -34,14 +34,23 @@ button{margin-top:12px;border:0;background:#23b5b5;color:#062028;font-weight:700
 {
   /* Oyun, depoda ve burada yalnız şifreli durur (AES-GCM). Anahtar paroladan üretilir, parola hiçbir yere gönderilmez:
      adresin # sonrası sunucuya gitmez. Doğru parola bu tarayıcıda saklanır, sonraki açılışta sorulmaz. */
-  const DOSYA = 'oyun-4f96b01b1a3c.bin', TUZ = 'tJccjXexDjxFEhdkHvB7Yw==', TUR = 600000, BOY = 8799885, $ = i => document.getElementById(i), AD = 'ucdunya-kilit';
+  const DOSYA = 'oyun-4f96b01b1a3c.bin', TUZ = 'tJccjXexDjxFEhdkHvB7Yw==', TUR = 600000, BOY = 8799885, $ = i => document.getElementById(i), AD = 'ucdunya-kilit', TASI = 'ucdunya-tasi';
   const duz = s => String(s || '').toLocaleUpperCase('en').replace(/[^A-Z0-9]/g, ''), coz64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), de = (s, k) => { $('dur').textContent = s; $('dur').classList.toggle('kotu', !!k); };
   let veri = null, acildi = 0; addEventListener('hashchange', () => { if (!acildi) location.reload(); }); const m = /^#(?:(oda-[a-z0-9]{5,6})-)?p-([a-z0-9]+)$/i.exec(location.hash);
   if (m) history.replaceState(null, '', location.pathname + location.search + (m[1] ? '#' + m[1].toLowerCase() : ''));
   const indir = async () => {
-    const r = await fetch(DOSYA); if (!r.ok) throw new Error('ag'); const u = new Uint8Array(BOY), o = r.body.getReader(); let n = 0; $('cub').hidden = false;
+    const r = await fetch(DOSYA); if (!r.ok) throw new Error(r.status === 404 ? 'eski' : 'ag'); const u = new Uint8Array(BOY), o = r.body.getReader(); let n = 0; $('cub').hidden = false;
     for (; ;) { const { done, value } = await o.read(); if (done) break; if (n + value.length > BOY) throw new Error('ag'); u.set(value, n); n += value.length; $('cub').firstChild.style.width = 100 * n / BOY + '%'; de(`Oyun indiriliyor, %${Math.floor(100 * n / BOY)}`); }
     if (n !== BOY) throw new Error('ag'); return u;
+  };
+  /* Sayfa önbellekten eski gelmiş olabilir: her sürüm oyun dosyasının adını ve tuzu değiştirir. Yayındaki sayfa başkaysa onunla yeniden açılır.
+     Aynı eski dosya için yalnız bir kez denenir, parola yeniden açılışa sekmenin belleğinde taşınır */
+  const tazele = async p => {
+    try {
+      if (sessionStorage.getItem('ucdunya-taze') === DOSYA) return false;
+      const r = await fetch(location.pathname, { cache: 'reload' }), y = r.ok && /DOSYA = '([^']+)'/.exec(await r.text()); if (!y || y[1] === DOSYA) return false;
+      sessionStorage.setItem('ucdunya-taze', DOSYA); sessionStorage.setItem(TASI, p); location.reload(); return true;
+    } catch { return false; }
   };
   const dene = async p => {
     const anahtar = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: coz64(TUZ), iterations: TUR }, await crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
@@ -52,15 +61,18 @@ button{margin-top:12px;border:0;background:#23b5b5;color:#062028;font-weight:700
   };
   const git = async (p, elle) => {
     if (!p) return de('Parolayı yaz.', 1); $('b').disabled = true; de('Parola denetleniyor');
-    try { await dene(p); } catch (e) { $('b').disabled = false; $('cub').hidden = true; $('f').hidden = false; if (e.message === 'parola') { try { if (!elle) localStorage.removeItem(AD); } catch { } de(elle ? 'Parola yanlış. Davet bağlantısındaki parolayı denetle.' : 'Parola değişmiş. Yenisini iste ya da yeni davet bağlantısını aç.', 1); $('p').focus(); } else de('Oyun indirilemedi. Bağlantını denetle, sonra yeniden dene.', 1); }
+    try { await dene(p); } catch (e) { if ((e.message === 'parola' || e.message === 'eski') && await tazele(p)) return de('Yeni sürüm açılıyor'); $('b').disabled = false; $('cub').hidden = true; $('f').hidden = false; if (e.message === 'parola') { try { if (!elle) localStorage.removeItem(AD); } catch { } de(elle ? 'Parola yanlış. Davet bağlantısındaki parolayı denetle.' : 'Parola değişmiş. Yenisini iste ya da yeni davet bağlantısını aç.', 1); $('p').focus(); } else de(e.message === 'eski' ? 'Oyun şu anda güncelleniyor. Birkaç dakika sonra sayfayı yenile.' : 'Oyun indirilemedi. Bağlantını denetle, sonra yeniden dene.', 1); }
   };
   $('f').onsubmit = e => { e.preventDefault(); git(duz($('p').value), 1); };
-  let k = ''; try { k = localStorage.getItem(AD) || ''; } catch { }
+  let k = '', t = ''; try { k = localStorage.getItem(AD) || ''; } catch { } try { t = sessionStorage.getItem(TASI) || ''; sessionStorage.removeItem(TASI); } catch { }
+  if (m) t = duz(m[2]);
   /* uygulamadan gönderilen davet (?u): Android telefonda önce uygulama önerilir. Uygulama yoksa tarayıcı aynı sayfaya ?u olmadan döner */
   const od = /^#oda-([a-z0-9]{5,6})$/i.exec(location.hash), duzAdres = location.origin + location.pathname + location.hash, basla = () => {
-  if (!window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined') { de('Bu tarayıcı oyunu açamıyor. Tarayıcını güncelle ya da Chrome, Edge, Firefox veya Safari’nin yeni bir sürümünü kullan.', 1); } else if (m || k) git(m ? duz(m[2]) : k); else { $('f').hidden = false; $('p').focus(); }
+  if (!window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined') { de('Bu tarayıcı oyunu açamıyor. Tarayıcını güncelle ya da Chrome, Edge, Firefox veya Safari’nin yeni bir sürümünü kullan.', 1); } else if (t || k) git(t || k); else { $('f').hidden = false; $('p').focus(); }
   };
-  if (location.search === '?u' && od && /Android/i.test(navigator.userAgent)) { $('uKod').textContent = od[1].toUpperCase(); $('uAc').href = `intent://oda/${od[1].toUpperCase()}#Intent;scheme=ucdunya;package=com.ucdunya.ortadunya;S.browser_fallback_url=${encodeURIComponent(duzAdres)};end`; $('uyg').hidden = false; $('uTar').onclick = () => { $('uyg').hidden = true; history.replaceState(null, '', duzAdres); basla(); }; }
+  if (location.search === '?u' && od && /Android/i.test(navigator.userAgent)) { $('uKod').textContent = od[1].toUpperCase(); $('uAc').href = `intent://oda/${od[1].toUpperCase()}#Intent;scheme=ucdunya;package=com.ucdunya.ortadunya;S.browser_fallback_url=${encodeURIComponent(duzAdres)};end`; $('uyg').hidden = false;
+    /* uygulama yoksa bu sekme parolasız adrese döner: bağlantıdaki parola adrese ya da uygulamaya yazılmadan sekmede bekler */
+    $('uAc').onclick = () => { try { if (t) sessionStorage.setItem(TASI, t); } catch { } }; $('uTar').onclick = () => { $('uyg').hidden = true; history.replaceState(null, '', duzAdres); basla(); }; }
   else { if (location.search === '?u') history.replaceState(null, '', duzAdres); basla(); }
 }
 </script>
